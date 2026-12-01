@@ -26,6 +26,21 @@ function colorPorMateria(texto: string): BadgeColor {
   return PALETA_MATERIAS[hash % PALETA_MATERIAS.length]
 }
 
+interface MateriaAgrupada {
+  nombre: string
+  cursos: number
+}
+
+// El backend envía una materia por cada carga académica (materia + grado), así que
+// quien dicta la misma materia en varios grados la recibe repetida.
+function agruparMaterias(materias: string[]): MateriaAgrupada[] {
+  const cursosPorMateria = new Map<string, number>()
+  for (const materia of materias) {
+    cursosPorMateria.set(materia, (cursosPorMateria.get(materia) ?? 0) + 1)
+  }
+  return [...cursosPorMateria].map(([nombre, cursos]) => ({ nombre, cursos }))
+}
+
 export function DocenteFila({
   docente,
   onEditar,
@@ -50,7 +65,7 @@ export function DocenteFila({
 
       {/* Identificación */}
       <td className="px-5 py-3.5">
-        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+        <span className="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
           CC {docente.documento}
         </span>
       </td>
@@ -58,13 +73,18 @@ export function DocenteFila({
       {/* Materias */}
       <td className="px-5 py-3.5">
         {docente.materias && docente.materias.length > 0 ? (
-          <div className="flex flex-wrap gap-1 max-w-xs">
-            {docente.materias.map((materia) => (
-              <Badge key={materia} color={colorPorMateria(materia)}>
-                {materia}
-              </Badge>
+          <ul className="flex max-w-xs flex-wrap gap-1">
+            {agruparMaterias(docente.materias).map(({ nombre: materia, cursos }) => (
+              <li key={materia}>
+                <Badge color={colorPorMateria(materia)}>
+                  {materia}
+                  <span className="ml-1.5 font-normal opacity-70">
+                    {cursos} {cursos === 1 ? 'curso' : 'cursos'}
+                  </span>
+                </Badge>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
           <span className="text-xs text-slate-400 italic">Sin materias asignadas</span>
         )}
